@@ -33,7 +33,7 @@ PROGRESS_FILE = os.path.join(DRIVE_BASE_PATH, "bse_scraper_progress.json")
 
 # 4. Helper Functions
 def safe_folder(name):
-    cleaned = (name or "Unknown").strip().replace("/", " - ").replace("\", " - ")
+    cleaned = (name or "Unknown").strip().replace("/", " - ").replace("\\", " - ")
     cleaned = re.sub(r'[<>:"|?*]', "", cleaned)
     cleaned = re.sub(r"\s+", " ", cleaned).strip(" .")
     return cleaned or "Unknown"
@@ -125,15 +125,13 @@ def fetch_announcements_robust(session, endpoint, page, from_day, to_day, segmen
             if response.status_code == 200:
                 return response.json()
             elif response.status_code in [403, 429, 503]:
-                print(f"
-Received HTTP {response.status_code}. Rate limit / block detected. Backing off for {backoff} seconds...")
+                print(f"\nReceived HTTP {response.status_code}. Rate limit / block detected. Backing off for {backoff} seconds...")
                 time.sleep(backoff)
                 backoff *= 2
             else:
                 return {"error": f"HTTP {response.status_code}"}
         except Exception as e:
-            print(f"
-Connection error on page {page}: {e}. Retrying...")
+            print(f"\nConnection error on page {page}: {e}. Retrying...")
             time.sleep(backoff)
             backoff *= 2
 
@@ -182,20 +180,19 @@ def start_to_end_scraping():
     with tqdm(total=total_jobs, desc="Overall Progress", unit="batch") as pbar:
         for _value, label, endpoint in SUBMISSION_TYPES:
             for from_day, to_day in windows:
-                batch_key = f"{label}_{from_day}_{to_day}"
+                batch_key = f"{{label}}_{{from_day}}_{{to_day}}"
                 if batch_key in completed_batches:
                     pbar.update(1)
                     continue
 
-                pbar.set_postfix_str(f"{label} ({from_day}->{to_day})")
+                pbar.set_postfix_str(f"{{label}} ({{from_day}}->{{to_day}})")
                 page = 1
                 block_alert = False
 
                 while page <= MAX_PAGES_LIMIT:
                     data = fetch_announcements_robust(session, endpoint, page, from_day, to_day, segment_value)
                     if "error" in data:
-                        print(f"
-Stopping batch because of fetch failure: {data['error']}")
+                        print(f"\nStopping batch because of fetch failure: {{data['error']}}")
                         if "Blocked" in data['error']:
                             block_alert = True
                         break
@@ -254,8 +251,7 @@ Stopping batch because of fetch failure: {data['error']}")
                     page += 1
 
                 if block_alert:
-                    print("
-Persistent block/refusal detected. Halting work as per Acquisition Policy (D26).")
+                    print("\nPersistent block/refusal detected. Halting work as per Acquisition Policy (D26).")
                     # Save current work progress state
                     progress["completed_batches"] = list(completed_batches)
                     progress["downloaded_pdfs"] = list(downloaded_pdfs)
@@ -269,8 +265,7 @@ Persistent block/refusal detected. Halting work as per Acquisition Policy (D26).
                 save_progress(progress)
                 pbar.update(1)
 
-    print(f"
-Scraping Completed! Total PDFs downloaded successfully directly to Google Drive: {pdf_count}")
+    print(f"\nScraping Completed! Total PDFs downloaded successfully directly to Google Drive: {{pdf_count}}")
 
 if __name__ == "__main__":
     start_to_end_scraping()
